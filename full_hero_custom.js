@@ -663,7 +663,12 @@
             el.className = 'fh-descr';
             el.textContent = text;
             anchorAfter.parentNode.insertBefore(el, anchorAfter.nextSibling);
-            var openFullDescr = function () {
+            var lastClipped = null;
+            var openFullDescr = function (ev) {
+                if (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                }
                 if (!el.classList.contains('fh-descr--clipped')) return;
                 if (!window.Lampa || !Lampa.Modal || !window.$) return;
                 if (Lampa.Modal.opened && Lampa.Modal.opened()) return;
@@ -682,18 +687,29 @@
             var checkClip = function () {
                 if (!el.isConnected) return;
                 var clipped = el.scrollHeight > el.clientHeight + 2;
+                if (clipped === lastClipped) return;
+                lastClipped = clipped;
                 el.classList.toggle('fh-descr--clipped', clipped);
                 el.classList.toggle('selector', clipped);
+                if (clipped) el.setAttribute('tabindex', '0');
+                else el.removeAttribute('tabindex');
+                try { refreshController(root); } catch (e) {}
             };
-            el.addEventListener('hover:enter', openFullDescr);
-            el.addEventListener('click', function (ev) {
-                if (el.classList.contains('fh-descr--clipped')) {
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                    openFullDescr();
+            if (window.$ || window.jQuery) {
+                (window.$ || window.jQuery)(el).on('hover:enter click', openFullDescr);
+            } else {
+                el.addEventListener('click', openFullDescr);
+            }
+            el.addEventListener('keydown', function (ev) {
+                if ((ev.key === 'Enter' || ev.key === ' ') && el.classList.contains('fh-descr--clipped')) {
+                    openFullDescr(ev);
                 }
             });
-            setTimeout(checkClip, 120);
+            setTimeout(checkClip, 80);
+            setTimeout(checkClip, 400);
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(checkClip);
+            }
             window.addEventListener('resize', checkClip, { passive: true });
         }
 
