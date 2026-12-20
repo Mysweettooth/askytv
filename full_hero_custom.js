@@ -41,11 +41,21 @@
         '}',
         '.fh-meta span { color: #fff; }',
 
-        // Краткое описание под названием (тизер)
+        // Краткое описание под названием (тизер) — кликабельно, если обрезается
         '.fh-descr {',
-        '    color: rgba(255,255,255,.75); font-size: 1em; line-height: 1.4;',
+        '    color: rgba(255,255,255,.78); font-size: 1em; line-height: 1.45;',
         '    margin: 0.6em 0 1em; max-width: 46em;',
+        '    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;',
+        '    border-radius: 0.7em; padding: 0.25em 0.45em; margin-left: -0.45em;',
+        '    transition: background .18s ease, box-shadow .18s ease;',
         '}',
+        '.fh-descr--clipped { cursor: pointer; }',
+        '.fh-descr--clipped.focus, .fh-descr--clipped:hover {',
+        '    background: rgba(255,255,255,.10);',
+        '    box-shadow: inset 0 0 0 1px rgba(255,255,255,.28);',
+        '    color: #fff;',
+        '}',
+        '.fh-descr-modal { line-height: 1.55; font-size: 1.08em; color: rgba(255,255,255,.92); white-space: pre-wrap; }',
         '.full-descr__text { display: none; }',
         '.full-descr__left > .full-start-new__details {',
         '    margin-bottom: 0.8em;',
@@ -71,8 +81,10 @@
         '.full-start-new__head .full-start__rate {',
         '    font-size: 0.88em;',
         '    line-height: 1;',
-        '    background: rgba(0,0,0,0.42);',
-        '    border-radius: 0.35em;',
+        '    background: rgba(26,26,28,0.46);',
+        '    border: 1px solid rgba(255,255,255,0.12);',
+        '    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);',
+        '    border-radius: 999px;',
         '    display: inline-flex;',
         '    align-items: center;',
         '    overflow: hidden;',
@@ -105,9 +117,11 @@
         '.full-start-new__head .full-start__status {',
         '    font-size: 0.76em;',
         '    line-height: 1;',
-        '    padding: 0.3em 0.46em;',
-        '    border-radius: 0.35em;',
-        '    border-color: rgba(255,255,255,0.55);',
+        '    padding: 0.32em 0.62em;',
+        '    border-radius: 999px;',
+        '    background: rgba(26,26,28,0.46);',
+        '    border: 1px solid rgba(255,255,255,0.22);',
+        '    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);',
         '}',
         '.full-start-new__head .fh-rate-wait {',
         '    width: 1.25em;',
@@ -220,6 +234,12 @@
         '}',
         '.full-start-new__buttons .fh-btn-trackers.focus svg {',
         '    color: inherit;',
+        '}',
+        // Более круглые стеклянные кнопки внутри детальной карточки
+        '.full-start-new__buttons > .selector,',
+        '.full-start__buttons > .selector,',
+        '.full-start-new__buttons .full-start__button {',
+        '    border-radius: 999px !important;',
         '}'
     ].join('\n');
     document.head.appendChild(style);
@@ -643,6 +663,38 @@
             el.className = 'fh-descr';
             el.textContent = text;
             anchorAfter.parentNode.insertBefore(el, anchorAfter.nextSibling);
+            var openFullDescr = function () {
+                if (!el.classList.contains('fh-descr--clipped')) return;
+                if (!window.Lampa || !Lampa.Modal || !window.$) return;
+                if (Lampa.Modal.opened && Lampa.Modal.opened()) return;
+                var modalBody = $('<div class="about fh-descr-modal"></div>').text(text);
+                var back = function () {
+                    Lampa.Modal.close();
+                    if (Lampa.Controller && Lampa.Controller.toggle) Lampa.Controller.toggle('full_start');
+                };
+                Lampa.Modal.open({
+                    title: (Lampa.Lang && Lampa.Lang.translate ? Lampa.Lang.translate('full_descr') : 'Описание'),
+                    html: modalBody,
+                    onBack: back,
+                    buttons: [{ name: 'Закрыть', onSelect: back }]
+                });
+            };
+            var checkClip = function () {
+                if (!el.isConnected) return;
+                var clipped = el.scrollHeight > el.clientHeight + 2;
+                el.classList.toggle('fh-descr--clipped', clipped);
+                el.classList.toggle('selector', clipped);
+            };
+            el.addEventListener('hover:enter', openFullDescr);
+            el.addEventListener('click', function (ev) {
+                if (el.classList.contains('fh-descr--clipped')) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    openFullDescr();
+                }
+            });
+            setTimeout(checkClip, 120);
+            window.addEventListener('resize', checkClip, { passive: true });
         }
 
         var details = right.querySelector('.full-start-new__details');
